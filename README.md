@@ -130,26 +130,85 @@ python3 -m venv venv
 source venv/bin/activate
 ```
 
+## Configuração
+
+Crie o ambiente virtual e instale as dependências:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+Copie o arquivo de exemplo e informe pelo menos uma chave de API:
+
+```bash
+cp .env.example .env
+```
+
+As opções disponíveis são:
+
+- `AI_PROVIDER=openai` com `OPENAI_API_KEY`
+- `AI_PROVIDER=gemini` com `GOOGLE_API_KEY`
+
+Configure também `PDF_PATH`, `DATABASE_URL` e `PG_VECTOR_COLLECTION_NAME`.
+O projeto usa por padrão `input/document.pdf`.
+
+Os parâmetros de processamento podem ser ajustados no `.env`:
+
+- `CHUNK_SIZE=1000`
+- `CHUNK_OVERLAP=150`
+- `SEARCH_K=10`
+
 ## Ordem de execução
 
 1. Subir o banco de dados:
 
-```
+```bash
 docker compose up -d
 ```
 
-2. Executar ingestão do PDF:
+2. Executar a ingestão do PDF diretamente:
 
-```
+```bash
 python src/ingest.py
 ```
 
-3. Rodar o chat:
+3. Iniciar o menu interativo:
 
-```
+```bash
 python src/chat.py
 ```
 
-## Entregável
+O menu permite:
 
-Repositório público no GitHub contendo todo o código-fonte e README com instruções claras de execução do projeto.
+- Escolher o provedor OpenAI ou Google Gemini para a sessão.
+- Ingerir o PDF configurado em `PDF_PATH`.
+- Informar o caminho de um novo PDF para ingestão.
+- Fazer perguntas em uma sessão de chat.
+- Encerrar o programa.
+
+Na sessão de perguntas, use `PERGUNTA:` e digite `sair`, `exit` ou `quit` para voltar ao menu.
+A escolha do provedor vale enquanto o programa estiver aberto e não altera o `.env`.
+Configure no `.env` a chave e os modelos do provedor que pretende usar. Se mudar de
+provedor de embeddings, faça a ingestão novamente antes de consultar, para que os
+vetores da collection correspondam ao provedor selecionado.
+
+## Uso de tokens
+
+Após cada pergunta, o CLI exibe os tokens de entrada e saída da LLM quando o provedor
+retorna esses metadados, além de uma estimativa dos tokens usados para o embedding da
+pergunta. Na ingestão, exibe uma estimativa do total de tokens de embedding dos chunks.
+As estimativas são calculadas com `tiktoken` e podem diferir da contagem e cobrança
+reais, especialmente para modelos Gemini. Os valores da LLM são os reportados pelo
+provedor; consulte o painel do provedor para conferir o uso faturado.
+
+## Troca de modelo de embeddings
+
+Modelos de embeddings podem produzir vetores com dimensões diferentes. Ao trocar `OPENAI_EMBEDDING_MODEL` ou `GOOGLE_EMBEDDING_MODEL`, configure `PRE_DELETE_COLLECTION=true` ou recrie o volume PostgreSQL antes de ingerir novamente:
+
+```bash
+docker compose down -v
+docker compose up -d
+python src/ingest.py
+```
